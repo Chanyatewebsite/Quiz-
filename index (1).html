@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Master Quiz 50 - Challenge</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Pyidaungsu:wght@400;700&display=swap');
+        body { background: #0f172a; font-family: 'Pyidaungsu', sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; color: #fff; }
+        .card { background: #1e293b; padding: 30px; border-radius: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); width: 90%; max-width: 500px; text-align: center; border: 1px solid #334155; }
+        .hidden { display: none; }
+        input { width: 85%; padding: 15px; border-radius: 10px; border: none; margin-bottom: 15px; font-size: 16px; background: #334155; color: #fff; outline: none; }
+        .option-btn { background: #334155; color: #fff; width: 100%; padding: 14px; margin: 8px 0; border: 1px solid #475569; border-radius: 12px; cursor: pointer; font-size: 16px; text-align: left; transition: 0.2s; }
+        .option-btn:hover { background: #4f46e5; }
+        .btn-main { background: #4f46e5; color: white; padding: 15px 40px; border: none; border-radius: 50px; cursor: pointer; font-size: 18px; font-weight: bold; }
+        
+        #cert-container { position: absolute; left: -9999px; }
+        #certificate { width: 800px; height: 560px; background: #fff; color: #1a1a1a; padding: 40px; border: 20px solid #1e293b; text-align: center; }
+        .cert-inner { border: 2px solid #b8860b; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .winner-name { font-size: 45px; color: #1e293b; margin: 10px 0; font-weight: bold; border-bottom: 2px solid #b8860b; }
+    </style>
+</head>
+<body>
+
+    <div id="login-box" class="card">
+        <h1 style="color: #6366f1;">Master Quiz</h1>
+        <p>မေးခွန်း (၅၀) စိန်ခေါ်မှု</p>
+        <input type="text" id="playerName" placeholder="အမည်ရင်း ရိုက်ထည့်ပါ">
+        <input type="text" id="tgUser" placeholder="Telegram Username (ဥပမာ - @user)">
+        <br>
+        <button class="btn-main" onclick="startApp()">ဂိမ်းစတင်မည်</button>
+    </div>
+
+    <div id="quiz-box" class="card hidden">
+        <div id="progress" style="font-size: 13px; color: #94a3b8; margin-bottom: 10px;"></div>
+        <h3 id="question-text"></h3>
+        <div id="options-container"></div>
+    </div>
+
+    <div id="result-box" class="card hidden">
+        <h1 style="color: #fbbf24;">ဂုဏ်ယူပါတယ် 🎉</h1>
+        <p>မေးခွန်း (၅၀) စလုံးကို ဖြေဆိုအောင်မြင်ပါတယ်။</p>
+        <button class="btn-main" onclick="downloadCert()">Certificate ကို @kyawthihahtun12345 tg ကနေလာပို့ပေးပါမည်</button>
+    </div>
+
+    <div id="cert-container">
+        <div id="certificate">
+            <div class="cert-inner">
+                <h1 style="color: #b8860b;">CERTIFICATE</h1>
+                <p>ဤဂုဏ်ပြုလွှာကို</p>
+                <div class="winner-name" id="cert-name"></div>
+                <p>Telegram ID: <span id="cert-tg"></span></p>
+                <p>အား မေးခွန်းပေါင်း (၅၀) ကို ထူးချွန်စွာဖြေဆိုနိုင်သဖြင့် <br> <b>"QUIZ MASTER"</b> ဘွဲ့ ပေးအပ်ပါသည်။</p>
+                <p id="cert-date" style="font-size: 12px; color: #777;"></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentLevel = 0;
+        let pName = "", tgName = "";
+
+        const quizData = [
+            { q: "မြန်မာစာတွင် ဗျည်း အလုံးရေ မည်မျှရှိသနည်း?", o: ["၃၀", "၃၃", "၃၅"], a: "၃၃" },
+            { q: "ကမ္ဘာပေါ်တွင် အကြီးဆုံး တိုက်မှာ?", o: ["အာရှ", "ဥရောပ", "အာဖရိက"], a: "အာရှ" },
+            { q: "၁၅ x ၁၅ ၏ ရလဒ်မှာ?", o: ["၂၂၅", "၂၅၅", "၂၃၅"], a: "၂၂၅" },
+            { q: "ရေ၏ ဓာတုသင်္ကေတမှာ?", o: ["H2O", "CO2", "O2"], a: "H2O" },
+            { q: "မြန်မာနိုင်ငံ အမျိုးသားနေ့သည် တန်ဆောင်မုန်းလပြည့်ကျော် ( ) ရက်နေ့ဖြစ်သည်။", o: ["၉", "၁၀", "၁၁"], a: "၁၀" },
+            { q: "နေအဖွဲ့အစည်းတွင် အကြီးဆုံးဂြိုဟ်မှာ?", o: ["အင်္ဂါ", "ကြာသပတေး", "စနေ"], a: "ကြာသပတေး" },
+            { q: "မြန်မာနိုင်ငံ၏ အရှည်ဆုံးမြစ်မှာ?", o: ["ဧရာဝတီ", "ချင်းတွင်း", "သံလွင်"], a: "ဧရာဝတီ" },
+            { q: "ကမ္ဘာ့အနက်ဆုံး သမုဒ္ဒရာမှာ?", o: ["ပစိဖိတ်", "အန္တလန္တိတ်", "အိန္ဒိယ"], a: "ပစိဖိတ်" },
+            { q: "မြန်မာနိုင်ငံ၏ ပထမဆုံး သမ္မတမှာ?", o: ["ဦးနု", "စဝ်ရွှေသိုက်", "ဦးနေဝင်း"], a: "စဝ်ရွှေသိုက်" },
+            { q: "လူတစ်ကိုယ်တွင် အရိုးစုစုပေါင်း ( ) ခု ရှိသည်။", o: ["၂၀၀", "၂၀၆", "၂၁၀"], a: "၂၀၆" },
+            { q: "နေနှင့် အနီးဆုံးဂြိုဟ်မှာ?", o: ["ဗုဒ္ဓဟူး", "သောကြာ", "ကမ္ဘာ"], a: "ဗုဒ္ဓဟူး" },
+            { q: "မြန်မာနိုင်ငံ၏ လွတ်လပ်ရေးနေ့မှာ ဇန်နဝါရီ ( ) ရက်ဖြစ်သည်။", o: ["၄", "၁၂", "၁၉"], a: "၄" },
+            { q: "ကွန်ပျူတာ၏ ဦးနှောက်ဟု ခေါ်ဆိုသော အစိတ်အပိုင်းမှာ?", o: ["RAM", "CPU", "Monitor"], a: "CPU" },
+            { q: "အလင်း၏ အလျင်သည် တစ်စက္ကန့်လျှင် ( ) မိုင်ခန့်ရှိသည်။", o: ["၁၈၆,၀၀၀", "၂၈၆,၀၀၀", "၈၆,၀၀၀"], a: "၁၈၆,၀၀၀" },
+            { q: "မြန်မာနိုင်ငံ၏ အမြင့်ဆုံးတောင်မှာ?", o: ["ခါကာဘိုရာဇီ", "ဇွဲကပင်", "ဝိတိုရိယ"], a: "ခါကာဘိုရာဇီ" },
+            { q: "အိုလံပစ်အလံတွင် အဝိုင်းကွင်း အရေအတွက် ( ) ခု ပါရှိသည်။", o: ["၄", "၅", "၆"], a: "၅" },
+            { q: "မြန်မာနိုင်ငံ၏ လက်ရှိမြို့တော်မှာ?", o: ["ရန်ကုန်", "မန္တလေး", "နေပြည်တော်"], a: "နေပြည်တော်" },
+            { q: "အရှေ့တောင်အာရှတွင် အကြီးဆုံးနိုင်ငံမှာ?", o: ["မြန်မာ", "ထိုင်း", "အင်ဒိုနီးရှား"], a: "အင်ဒိုနီးရှား" },
+            { q: "ဗိုလ်ချုပ်အောင်ဆန်း၏ မွေးနေ့မှာ ဖေဖော်ဝါရီ ( ) ရက်ဖြစ်သည်။", o: ["၁၂", "၁၃", "၁၄"], a: "၁၃" },
+            { q: "လေထုထဲတွင် အများဆုံးပါဝင်သော ဓာတ်ငွေ့မှာ?", o: ["အောက်ဆီဂျင်", "နိုက်ထရိုဂျင်", "ကာဗွန်ဒိုင်အောက်ဆိုဒ်"], a: "နိုက်ထရိုဂျင်" },
+            { q: "မြန်မာနိုင်ငံတွင် တိုင်းဒေသကြီး ( ) ခု ရှိသည်။", o: ["၇", "၈", "၁၄"], a: "၇" },
+            { q: "ကမ္ဘာပေါ်တွင် အကြီးဆုံး သတ္တဝါမှာ?", o: ["ဆင်", "ဝေလငါးပြာ", "ဒိုင်နိုဆော"], a: "ဝေလငါးပြာ" },
+            { q: "မြန်မာ့သမိုင်းတွင် ပုဂံခေတ်ကို စတင်တည်ထောင်သူမှာ?", o: ["အနော်ရထာ", "ပျဉ်ပြားမင်း", "ကျန်စစ်သား"], a: "ပျဉ်ပြားမင်း" },
+            { q: "အပူချိန်တိုင်းသည့် ကိရိယာမှာ?", o: ["Barometer", "Thermometer", "Speedometer"], a: "Thermometer" },
+            { q: "မြန်မာနိုင်ငံတွင် အကြီးဆုံးကျွန်းမှာ?", o: ["ကိုကိုးကျွန်း", "ရမ်းဗြဲကျွန်း", "မာန်အောင်ကျွန်း"], a: "ရမ်းဗြဲကျွန်း" },
+            { q: "ပညာရွှေအိုး ( ) မခိုးသော် - လစ်လပ်ဖြည့်ပါ။", o: ["လူ", "သူ", "သူခိုး"], a: "လူ" },
+            { q: "သံလိုက်တွင် ဝန်ရိုးစွန်း ( ) ခု ရှိသည်။", o: ["၁", "၂", "၃"], a: "၂" },
+            { q: "မြန်မာ့ရိုးရာ (၁၂) လရာသီတွင် ပထမဆုံးလမှာ?", o: ["တန်ခူး", "ကဆုန်", "နယုန်"], a: "တန်ခူး" },
+            { q: "အနုတ် (၅) နှင့် အနုတ် (၃) ပေါင်းလျှင်?", o: ["-၈", "၈", "၂"], a: "-၈" },
+            { q: "ကမ္ဘာပေါ်တွင် အကြီးဆုံး သဲကန္တာရမှာ?", o: ["ဂိုဘီ", "ဆာဟာရ", "သဲကန္တာရကြီး"], a: "ဆာဟာရ" },
+            { q: "မြန်မာနိုင်ငံ၏ အကြီးဆုံး အိုင်မှာ?", o: ["အင်းလေးအိုင်", "အင်းတော်ကြီးအိုင်", "ကန်တော်ကြီး"], a: "အင်းတော်ကြီးအိုင်" },
+            { q: "လူတစ်ယောက်၏ ပုံမှန်နှလုံးခုန်နှုန်းသည် တစ်မိနစ်လျှင် ( ) ကြိမ်ခန့်ဖြစ်သည်။", o: ["၆၀-၈၀", "၇၂-၈၀", "၈၀-၁၀၀"], a: "၇၂-၈၀" },
+            { q: "ကျွန်းသစ် အများဆုံးထွက်သော နိုင်ငံမှာ?", o: ["ထိုင်း", "မြန်မာ", "အိန္ဒိယ"], a: "မြန်မာ" },
+            { q: "ဂြိုဟ်များအနက် ကွင်း (Rings) အထင်ရှားဆုံး ပါသောဂြိုဟ်မှာ?", o: ["ကြာသပတေး", "စနေ", "နက်ပကျွန်း"], a: "စနေ" },
+            { q: "မြန်မာစာတွင် သရ ( ) လုံး ရှိသည်။", o: ["၁၁", "၁၂", "၃၃"], a: "၁၁" },
+            { q: "လျှပ်စစ်မီးသီးကို စတင်တီထွင်သူမှာ?", o: ["Newton", "Thomas Edison", "Einstein"], a: "Thomas Edison" },
+            { q: "ကမ္ဘာ့အရှည်ဆုံး တံတိုင်းမှာ?", o: ["အီဂျစ်ပိရမစ်", "တရုတ်မဟာတံတိုင်း", "ဘာလင်တံတိုင်း"], a: "တရုတ်မဟာတံတိုင်း" },
+            { q: "ပင်လယ်ရေသည် အဘယ်ကြောင့် ငန်သနည်း?", o: ["ဆားပါဝင်မှုကြောင့်", "ငါးများကြောင့်", "အညစ်အကြေးကြောင့်"], a: "ဆားပါဝင်မှုကြောင့်" },
+            { q: "မြန်မာနိုင်ငံတွင် အာဇာနည်နေ့မှာ ဇူလိုင် ( ) ရက်ဖြစ်သည်။", o: ["၁၂", "၁၉", "၂၇"], a: "၁၉" },
+            { q: "ပျားရည်သည် မည်သည့်အရာမှ ရသနည်း?", o: ["သစ်သီး", "ပန်းဝတ်ရည်", "သကြား"], a: "ပန်းဝတ်ရည်" },
+            { q: "မြန်မာ့အက္ခရာ (ဝ) သည် မည်သည့်ပုံသဏ္ဍာန်ရှိသနည်း?", o: ["စတုရန်း", "တြိဂံ", "အဝိုင်း"], a: "အဝိုင်း" },
+            { q: "ဗဟုသုတ၏ ဆန့်ကျင်ဘက်မှာ?", o: ["အသိဉာဏ်", "အမှောင်", "အမှား"], a: "အမှောင်" },
+            { q: "၁၂ x ၅ ဘယ်လောက်လဲ?", o: ["၅၀", "၆၀", "၇၀"], a: "၆၀" },
+            { q: "ကမ္ဘာ့အမြင့်ဆုံး ဧဝရတ်တောင်သည် ( ) တိုက်တွင် ရှိသည်။", o: ["ဥရောပ", "အာဖရိက", "အာရှ"], a: "အာရှ" },
+            { q: "လူတို့ ရှူထုတ်လိုက်သော လေမှာ?", o: ["အောက်ဆီဂျင်", "ကာဗွန်ဒိုင်အောက်ဆိုဒ်", "ဟီလီယမ်"], a: "ကာဗွန်ဒိုင်အောက်ဆိုဒ်" },
+            { q: "မြန်မာနိုင်ငံ၏ အမျိုးသားသစ်ပင်မှာ?", o: ["ကျွန်းပင်", "ပိတောက်ပင်", "ကံ့ကော်ပင်"], a: "ပိတောက်ပင်" },
+            { q: "ဆွဲငင်အား (Gravity) ကို ရှာဖွေတွေ့ရှိသူမှာ?", o: ["Newton", "Galileo", "Einstein"], a: "Newton" },
+            { q: "မြန်မာနိုင်ငံ၏ ပင်လယ်ကမ်းရိုးတန်း အရှည်မှာ ( ) မိုင်ခန့် ရှိသည်။", o: ["၁၀၀၀", "၁၃၈၅", "၂၀၀၀"], a: "၁၃၈၅" },
+            { q: "သတ္တုများထဲတွင် သာမန်အပူချိန်၌ အရည်အဖြစ် တည်ရှိနေသည်မှာ?", o: ["သံ", "ပြဒါး", "ရွှေ"], a: "ပြဒါး" },
+            { q: "ဤဂိမ်းတွင် မေးခွန်းစုစုပေါင်း မည်မျှပါဝင်သနည်း?", o: ["၃၀", "၅၀", "၈၀"], a: "၅၀" }
+        ];
+
+        function startApp() {
+            pName = document.getElementById('playerName').value;
+            tgName = document.getElementById('tgUser').value;
+            if(!pName || !tgName) return alert("အချက်အလက်များ ဖြည့်စုံစွာ ဖြည့်ပါ");
+            document.getElementById('login-box').classList.add('hidden');
+            document.getElementById('quiz-box').classList.remove('hidden');
+            loadQuiz();
+        }
+
+        function loadQuiz() {
+            const data = quizData[currentLevel];
+            document.getElementById('progress').innerText = `မေးခွန်း ${currentLevel + 1} / ၅၀`;
+            document.getElementById('question-text').innerText = data.q;
+            const container = document.getElementById('options-container');
+            container.innerHTML = "";
+            data.o.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.innerText = opt;
+                btn.className = 'option-btn';
+                btn.onclick = () => {
+                    if(opt === data.a) {
+                        currentLevel++;
+                        if(currentLevel < quizData.length) loadQuiz();
+                        else finishGame();
+                    } else { alert("မှားသွားပါပြီ၊ ပြန်စဉ်းစားပါ!"); }
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        function finishGame() {
+            document.getElementById('quiz-box').classList.add('hidden');
+            document.getElementById('result-box').classList.remove('hidden');
+            sendToTelegram();
+            confetti({ particleCount: 200, spread: 70 });
+        }
+
+        function sendToTelegram() {
+            const token = "8473099530:AAF7BlMyUUrCkTlIodD99cVFjN5v-iyB2u0";
+            const chatId = "8582088849";
+            const message = `🏆 *Winner Alert!*\nName: ${pName}\nTelegram: ${tgName}\nStatus: Completed 50 Questions!`;
+            fetch(`https://api.telegram.org/bot${token}/sendMessage?chat_id=${chatId}&text=${encodeURIComponent(message)}&parse_mode=Markdown`);
+        }
+
+        function downloadCert() {
+            document.getElementById('cert-name').innerText = pName;
+            document.getElementById('cert-tg').innerText = tgName;
+            document.getElementById('cert-date').innerText = new Date().toLocaleDateString();
+            html2canvas(document.getElementById('certificate')).then(canvas => {
+                const link = document.createElement('a');
+                link.download = pName + '_Master_Cert.png';
+                link.href = canvas.toDataURL();
+                link.click();
+            });
+        }
+    </script>
+</body>
+</html>
